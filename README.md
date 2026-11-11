@@ -1,8 +1,8 @@
 # Route game moderation across model vendors
 
-Keep the game backend concerned with player content and queue priority, then let Infrai's OpenAI-compatible `base_url` and `model="auto"` select an available model vendor for each moderation call. One backend replaces vendor-specific branches, while the service still returns the concrete state transition your game needs: `approved`, `asset-review`, or `live-review`.
+Game backend handles player content and queue priority. Infrai's OpenAI-compatible `base_url` and `model="auto"` pick a model vendor per moderation call. One backend removes vendor-specific branches. Returns the state your game needs: `approved`, `asset-review`, or `live-review`.
 
-The working path is short: `run_game_backend.py` accepts a typed `ModerationRequest`, `game_moderation.py` asks for a constrained verdict, and `moderate` converts that verdict into a moderation queue. A single `INFRAI_API_KEY` is the only provider credential the process reads.
+Short path: `run_game_backend.py` accepts a typed `ModerationRequest`, `game_moderation.py` asks for a constrained verdict, and `moderate` maps that to a moderation queue. Only credential read is a single `INFRAI_API_KEY`.
 
 ## Run the decision
 
@@ -14,7 +14,7 @@ export INFRAI_API_KEY="your-key"
 python run_game_backend.py
 ```
 
-In another terminal, submit a player-authored live event:
+Submit a player-authored live event in another terminal:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/moderate \
@@ -30,19 +30,19 @@ A review verdict for that input produces a result shaped like this:
 
 ## The business boundary
 
-There are two decisions here, and keeping them separate is the useful pattern. The model decides whether content can pass or needs review; deterministic Python then chooses the queue, giving live events priority over ordinary player-generated assets. Tests can therefore cover the queue policy without making a network call.
+Two decisions, kept separate. Model decides pass or review. Deterministic Python picks queue, live events prioritized over ordinary assets. Tests cover queue policy without network calls.
 
-The one real gotcha is vendor logic: do not encode provider names in the asset or queue rules. The official OpenAI client points at Infrai and sends `model="auto"`, so failover remains an orchestration concern and the game's moderation states remain stable.
+Gotcha: do not encode provider names in asset or queue rules. Official OpenAI client points at Infrai and sends `model="auto"`, so failover stays orchestration. Moderation states remain stable.
 
 ## Verify the live-event rule
 
-The focused test supplies a `live_event` request and a deterministic review verdict; the expected result is `queue == "live-review"`.
+Focused test supplies a `live_event` request and a deterministic review verdict; expected result is `queue == "live-review"`.
 
 ```bash
 pytest -q
 ```
 
-This example stops at synchronous classification and queue selection. A production game can persist the returned decision and have its existing workers consume the named queues.
+This example stops at synchronous classification and queue selection. Production game can persist returned decision and have existing workers consume named queues.
 
 ## License
 
@@ -50,7 +50,7 @@ MIT
 
 ## Setting up for real use: Game Moderation Vendor Failover
 
-The snippet above stays copy-paste simple. Before you ship, a few **required** steps: The details below apply to Game Moderation Vendor Failover.
+Snippet above stays copy-paste simple. Before you ship, a few **required** steps: The details below apply to Game Moderation Vendor Failover.
 
 **Account & key**
 
